@@ -20,6 +20,7 @@ class PostsService {
 
   /**
    * Obtém todos os posts (do cache local sempre)
+   * A sincronização agora é feita apenas pelo useNetworkStatus automaticamente
    */
   async getAll(): Promise<any[]> {
     try {
@@ -27,21 +28,6 @@ class PostsService {
       const localPosts = await postsCollection
         .query(Q.where('deleted_at', null))
         .fetch();
-
-      // Tenta sincronizar do servidor se estiver online
-      const online = await this.isOnline();
-      if (online) {
-        try {
-          await syncService.syncFromServer();
-          // Recarrega posts após sincronização
-          const updatedPosts = await postsCollection
-            .query(Q.where('deleted_at', null))
-            .fetch();
-          return this.mapPostsToApi(updatedPosts);
-        } catch (error) {
-          console.log('⚠️ Erro ao sincronizar, usando cache local:', error);
-        }
-      }
 
       return this.mapPostsToApi(localPosts);
     } catch (error) {
