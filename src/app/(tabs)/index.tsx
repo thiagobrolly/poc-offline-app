@@ -281,28 +281,28 @@ export default function PostsScreen() {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>Nenhum post encontrado</Text>
-            <TouchableOpacity 
+            {/* <TouchableOpacity 
               style={styles.clearDbButton}
               onPress={handleClearDatabase}
             >
               <MaterialCommunityIcons name="database-remove" size={20} color="#fff" />
               <Text style={styles.clearDbButtonText}>Limpar Banco de Dados</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
         }
-        ListFooterComponent={
-          posts.length > 0 ? (
-            <View style={styles.footerContainer}>
-              <TouchableOpacity 
-                style={styles.clearDbButton}
-                onPress={handleClearDatabase}
-              >
-                <MaterialCommunityIcons name="database-remove" size={20} color="#fff" />
-                <Text style={styles.clearDbButtonText}>Limpar Banco de Dados</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null
-        }
+        // ListFooterComponent={
+        //   posts.length > 0 ? (
+        //     <View style={styles.footerContainer}>
+        //       <TouchableOpacity 
+        //         style={styles.clearDbButton}
+        //         onPress={handleClearDatabase}
+        //       >
+        //         <MaterialCommunityIcons name="database-remove" size={20} color="#fff" />
+        //         <Text style={styles.clearDbButtonText}>Limpar Banco de Dados</Text>
+        //       </TouchableOpacity>
+        //     </View>
+        //   ) : null
+        // }
       />
     </View>
   );

@@ -2,7 +2,6 @@ import { Q } from '@nozbe/watermelondb';
 import NetInfo from '@react-native-community/netinfo';
 import { database } from '../database';
 import Post from '../database/models/Post';
-import { syncService } from './sync';
 
 interface PostData {
   description: string;
