@@ -56,8 +56,9 @@ export interface Post {
   likes: number;
   userId: string;
   user?: User;
-  createdAt: string;
-  updatedAt: string;
+  synced?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface LoginResponse {

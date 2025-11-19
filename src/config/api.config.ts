@@ -35,8 +35,8 @@ export const API_CONFIG = {
     default: 'http://localhost:3000/api',
   }),
   
-  // Timeout em milissegundos
-  TIMEOUT: 10000,
+  // Timeout em milissegundos (35s - maior que o timeout do sync service)
+  TIMEOUT: 35000,
   
   // Headers padrão
   HEADERS: {

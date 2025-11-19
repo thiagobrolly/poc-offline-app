@@ -6,8 +6,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { SyncLoadingOverlay } from '@/components/SyncLoadingOverlay';
 import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { DatabaseProvider } from '@/context/DatabaseContext';
+import { SyncProvider } from '@/context/SyncContext';
+import { StatusBar } from 'expo-status-bar';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -44,9 +48,14 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
-      <RootLayoutNav />
-    </AuthProvider>
+    <DatabaseProvider>
+      <AuthProvider>
+        <SyncProvider>
+          <RootLayoutNav />
+          <SyncLoadingOverlay />
+        </SyncProvider>
+      </AuthProvider>
+    </DatabaseProvider>
   );
 }
 
@@ -76,6 +85,12 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <StatusBar
+				style={colorScheme === "dark" ? "light" : "dark"}
+				backgroundColor="transparent"
+				translucent
+			/>
+
       <Stack>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

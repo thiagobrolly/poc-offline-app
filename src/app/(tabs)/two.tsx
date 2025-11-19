@@ -1,8 +1,11 @@
 import { Text, View } from '@/components/Themed';
-import { postsApi } from '@/services/api';
+import { useSync } from '@/context/SyncContext';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { postsService } from '@/services/posts';
+import { syncService } from '@/services/sync';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,7 +20,27 @@ export default function CreatePostScreen() {
   const [description, setDescription] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const { startSync, finishSync, updateProgress } = useSync();
+  const { isOnline } = useNetworkStatus({
+    onSyncStart: startSync,
+    onSyncFinish: finishSync,
+    onSyncProgress: updateProgress,
+  });
   const router = useRouter();
+
+  useEffect(() => {
+    loadPendingCount();
+  }, []);
+
+  async function loadPendingCount() {
+    try {
+      const count = await syncService.getPendingCount();
+      setPendingCount(count);
+    } catch (error) {
+      console.error('Error loading pending count:', error);
+    }
+  }
 
   async function pickImage() {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -66,6 +89,7 @@ export default function CreatePostScreen() {
 
     setLoading(true);
     try {
+      console.log('📝 Iniciando criação do post...');
       const formData = new FormData();
       
       // Adiciona a imagem ao FormData
@@ -80,26 +104,43 @@ export default function CreatePostScreen() {
       
       formData.append('description', description);
 
-      await postsApi.create(formData);
+      console.log('📤 Chamando postsService.create...');
+      const result = await postsService.create(formData);
+      console.log('✅ Post criado:', result);
       
-      Alert.alert('Sucesso', 'Post criado com sucesso!', [
+      // Para o loading imediatamente após criar
+      setLoading(false);
+      
+      // Limpa os campos
+      setDescription('');
+      setImageUri(null);
+      
+      const message = isOnline 
+        ? 'Post criado com sucesso!' 
+        : 'Post criado! Será sincronizado quando você voltar a ficar online.';
+      
+      // Mostra o alerta e navega
+      Alert.alert('Sucesso', message, [
         {
           text: 'OK',
           onPress: () => {
-            setDescription('');
-            setImageUri(null);
             router.push('/(tabs)');
           },
         },
       ]);
+      
+      // Navega automaticamente após 1 segundo, mesmo se o usuário não clicar
+      setTimeout(() => {
+        router.push('/(tabs)');
+      }, 1000);
+      
     } catch (error: any) {
+      setLoading(false);
       Alert.alert(
         'Erro',
         error.response?.data?.message || 'Não foi possível criar o post'
       );
-      console.error('Create post error:', error);
-    } finally {
-      setLoading(false);
+      console.error('❌ Create post error:', error);
     }
   }
 
@@ -107,6 +148,19 @@ export default function CreatePostScreen() {
     <ScrollView style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.title}>Criar Post</Text>
+        
+        {!isOnline && (
+          <View style={styles.offlineBanner}>
+            <Text style={styles.offlineText}>
+              📵 Modo Offline - O post será sincronizado automaticamente
+            </Text>
+            {pendingCount > 0 && (
+              <Text style={styles.pendingText}>
+                📋 {pendingCount} {pendingCount === 1 ? 'item pendente' : 'itens pendentes'}
+              </Text>
+            )}
+          </View>
+        )}
 
         <View style={styles.imageContainer}>
           {imageUri ? (
@@ -160,6 +214,25 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+  },
+  offlineBanner: {
+    backgroundColor: '#FFA500',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 15,
+    alignItems: 'center',
+  },
+  offlineText: {
+    color: '#fff',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  pendingText: {
+    color: '#fff',
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 4,
+    fontWeight: '600',
   },
   title: {
     fontSize: 28,
