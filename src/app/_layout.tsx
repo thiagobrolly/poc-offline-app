@@ -6,8 +6,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { SyncLoadingOverlay } from '@/components/SyncLoadingOverlay';
 import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { DatabaseProvider } from '@/context/DatabaseContext';
+import { SyncProvider } from '@/context/SyncContext';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -44,9 +47,14 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
-      <RootLayoutNav />
-    </AuthProvider>
+    <DatabaseProvider>
+      <AuthProvider>
+        <SyncProvider>
+          <RootLayoutNav />
+          <SyncLoadingOverlay />
+        </SyncProvider>
+      </AuthProvider>
+    </DatabaseProvider>
   );
 }
 
