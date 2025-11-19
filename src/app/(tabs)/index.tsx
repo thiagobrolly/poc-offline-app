@@ -1,6 +1,8 @@
 import { Text, View } from '@/components/Themed';
 import { API_CONFIG } from '@/config/api.config';
+import { useAuth } from '@/context/AuthContext';
 import { Post, postsApi } from '@/services/api';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import {
@@ -14,6 +16,7 @@ import {
 } from 'react-native';
 
 export default function PostsScreen() {
+  const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -85,8 +88,36 @@ export default function PostsScreen() {
     }
   }
 
+  async function handleDelete(postId: string) {
+    Alert.alert(
+      'Confirmar exclusão',
+      'Tem certeza que deseja remover este post?',
+      [
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+        },
+        {
+          text: 'Remover',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await postsApi.delete(postId);
+              setPosts(posts.filter(post => post.id !== postId));
+              Alert.alert('Sucesso', 'Post removido com sucesso');
+            } catch (error) {
+              Alert.alert('Erro', 'Não foi possível remover o post');
+              console.error('Delete error:', error);
+            }
+          },
+        },
+      ]
+    );
+  }
+
   const renderPost = ({ item }: { item: Post }) => {
     const imageUrl = getImageUrl(item.photo);
+    const isOwner = user?.id === item.userId;
     
     return (
       <View style={styles.postContainer}>
@@ -117,9 +148,21 @@ export default function PostsScreen() {
             >
               <Text style={styles.likeText}>❤️ {item.likes}</Text>
             </TouchableOpacity>
-            {item.user && (
-              <Text style={styles.authorText}>Por: {item.user.name}</Text>
-            )}
+            <View style={styles.postActions}>
+              {item.user && (
+                <Text style={styles.authorText}>Por: {item.user.name}</Text>
+              )}
+              {isOwner && (
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  onPress={() => handleDelete(item.id)}
+                >
+                  <Text style={styles.deleteText}>
+                    <MaterialCommunityIcons name="trash-can" size={20} color="#ff4444" />
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
       </View>
@@ -214,9 +257,22 @@ const styles = StyleSheet.create({
   likeText: {
     fontSize: 16,
   },
+  postActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   authorText: {
     fontSize: 12,
     opacity: 0.7,
+  },
+  deleteButton: {
+    padding: 5,
+    borderRadius: 5,
+  },
+  deleteText: {
+    fontSize: 12,
+    color: '#fff',
   },
   emptyContainer: {
     padding: 40,
