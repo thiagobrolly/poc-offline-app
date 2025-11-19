@@ -11,6 +11,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { DatabaseProvider } from '@/context/DatabaseContext';
 import { SyncProvider } from '@/context/SyncContext';
+import { StatusBar } from 'expo-status-bar';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -84,6 +85,12 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <StatusBar
+				style={colorScheme === "dark" ? "light" : "dark"}
+				backgroundColor="transparent"
+				translucent
+			/>
+
       <Stack>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

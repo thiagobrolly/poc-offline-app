@@ -250,6 +250,45 @@ class PostsService {
       if (online && post.serverId) {
         try {
           console.log('🌐 Online: Dando like diretamente na API...');
+          
+          // Verifica se há curtidas pendentes na fila para este post
+          const syncQueueCollection = database.get('sync_queue');
+          const pendingLikes = await syncQueueCollection
+            .query(
+              Q.where('action', 'like'),
+              Q.where('entity_id', post.id)
+            )
+            .fetch();
+          
+          if (pendingLikes.length > 0) {
+            console.log(`⚠️ Há ${pendingLikes.length} curtidas pendentes na fila para este post`);
+            console.log('💾 Adicionando curtida à fila em vez de enviar diretamente');
+            
+            // Em vez de enviar direto, adiciona à fila para ser sincronizado junto com as outras
+            await database.write(async () => {
+              // Incrementa likes localmente
+              await post.update((p: any) => {
+                p._setRaw('likes', p.likes + 1);
+                p._setRaw('synced', false);
+              });
+              console.log('✅ Like incrementado localmente');
+
+              // Adiciona à fila de sincronização
+              await syncQueueCollection.create((item: any) => {
+                item._setRaw('action', 'like');
+                item._setRaw('entity', 'post');
+                item._setRaw('entity_id', post.id);
+                item._setRaw('data', JSON.stringify({ serverId: post.serverId }));
+                item._setRaw('retries', 0);
+              });
+              console.log('✅ Like adicionado à fila de sincronização');
+            });
+            
+            console.log('💡 Dica: Execute sincronização para enviar todas as curtidas pendentes');
+            return this.mapPostToApi(post);
+          }
+          
+          // Se não há curtidas pendentes, envia direto para API
           const { postsApi } = await import('./api');
           const updatedPostFromApi = await postsApi.like(String(post.serverId));
           console.log('✅ Like registrado na API');
